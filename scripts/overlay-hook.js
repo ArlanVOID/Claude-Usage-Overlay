@@ -137,11 +137,13 @@ function main() {
   });
 }
 
-if (require.main === module) {
+function run() {
   try {
     main();
   } catch {}
   process.exit(0);
 }
 
-module.exports = { SESSIONS_DIR, writeSession, removeSession };
+if (require.main === module) run();
+
+module.exports = { SESSIONS_DIR, writeSession, removeSession, run };

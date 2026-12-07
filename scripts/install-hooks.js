@@ -9,7 +9,16 @@ const SETTINGS_PATH = path.join(
   'settings.json'
 );
 const HOOK_SCRIPT = path.join(__dirname, 'overlay-hook.js');
-const MARKER = 'overlay-hook.js';
+// Matches both the dev command (overlay-hook.js) and the installed one (--overlay-hook).
+const MARKER = 'overlay-hook';
+
+// The installed app may run on machines without Node, and its scripts live inside
+// app.asar, so there the app's own exe handles the hook (see src/main.js).
+function hookCommand() {
+  const electronApp = process.versions.electron ? require('electron').app : null;
+  if (electronApp && electronApp.isPackaged) return `"${process.execPath.replace(/\\/g, '/')}" --overlay-hook`;
+  return `node "${HOOK_SCRIPT.replace(/\\/g, '/')}"`;
+}
 
 // [event, matcher]
 const EVENTS = [
@@ -65,7 +74,7 @@ function install() {
   const settings = readSettings();
   stripOurs(settings);
   settings.hooks ||= {};
-  const command = `node "${HOOK_SCRIPT.replace(/\\/g, '/')}"`;
+  const command = hookCommand();
   for (const [event, matcher] of EVENTS) {
     (settings.hooks[event] ||= []).push({
       ...(matcher ? { matcher } : {}),

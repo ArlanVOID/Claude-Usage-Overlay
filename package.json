@@ -1,15 +1,61 @@
 {
   "name": "claude-usage-overlay",
+  "productName": "Claude Usage Overlay",
   "version": "1.0.0",
   "description": "Overlay always-on-top com os dados do /usage do Claude",
+  "author": "Arlan VOID",
   "main": "src/main.js",
   "scripts": {
     "start": "node scripts/start.js",
     "shortcut": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/create-shortcut.ps1",
+    "icons": "node scripts/start.js scripts/build-icons.js",
     "hooks": "node scripts/install-hooks.js",
-    "hooks:remove": "node scripts/install-hooks.js --uninstall"
+    "hooks:remove": "node scripts/install-hooks.js --uninstall",
+    "dist": "electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "com.arlanvoid.claude-usage-overlay",
+    "productName": "Claude Usage Overlay",
+    "files": [
+      "package.json",
+      "src/**",
+      "assets/*.png",
+      "scripts/overlay-hook.js",
+      "scripts/install-hooks.js"
+    ],
+    "publish": {
+      "provider": "github",
+      "owner": "ArlanVOID",
+      "repo": "Claude-Usage-Overlay",
+      "releaseType": "release"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "logo.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Claude Usage Overlay",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Claude-Usage-Overlay-Setup.${ext}"
+    }
   },
   "devDependencies": {
-    "electron": "^33.2.1"
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
   }
 }

@@ -1,0 +1,11 @@
+<!-- Simplified logo for 16–32px (tray, small .ico sizes): thicker strokes, fewer details.
+     The alert dot is toggled by scripts/build-icons.js. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="#211e1b"/>
+  <path d="M8.58 23.42A10.5 10.5 0 1 1 23.42 23.42" fill="none" stroke="#47413a" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M8.58 23.42A10.5 10.5 0 0 1 22.82 8.02" fill="none" stroke="#e0835f" stroke-width="3.4" stroke-linecap="round"/>
+  <g stroke="#f5efe6" stroke-width="2.3" stroke-linecap="round" transform="translate(16 16)">
+    <path d="M0-4.6V4.6M-4.6 0H4.6M-3.25-3.25L3.25 3.25M3.25-3.25L-3.25 3.25"/>
+  </g>
+  <circle id="alert" cx="26" cy="6" r="5.2" fill="#6fb98a" stroke="#161412" stroke-width="1.8" display="none"/>
+</svg>

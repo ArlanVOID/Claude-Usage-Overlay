@@ -1,0 +1,26 @@
+# Builds the Windows installer and publishes it as a GitHub Release.
+# Trigger: push a version tag, e.g.  git tag v1.0.1 && git push origin v1.0.1
+# (keep package.json "version" in sync with the tag).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
