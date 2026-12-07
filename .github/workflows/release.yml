@@ -14,11 +14,15 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Actions pinned to exact commits (v4), so a moved tag can't change what builds the installer.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          node-version: 20
-          cache: npm
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      # --ignore-scripts would skip Electron's binary download, so install scripts stay on;
+      # the lockfile pins every dependency's exact version and hash.
       - run: npm ci
       - run: npx electron-builder --win --publish always
         env:

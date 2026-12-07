@@ -102,6 +102,8 @@ async function fetchUsage({ force = false } = {}) {
         'anthropic-beta': 'oauth-2025-04-20',
         'Content-Type': 'application/json',
       },
+      // Never follow a redirect: the token must only ever reach USAGE_URL.
+      redirect: 'error',
       signal: AbortSignal.timeout(15000),
     });
     if (res.status === 429) {
@@ -276,6 +278,9 @@ function createWindow() {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      spellcheck: false,
       // The alert chime plays without the user having clicked the window.
       autoplayPolicy: 'no-user-gesture-required',
     },
@@ -283,6 +288,12 @@ function createWindow() {
   // 'screen-saver' keeps it above most fullscreen/borderless apps too.
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setVisibleOnAllWorkspaces(true);
+  // The page is local and static: it never navigates, opens windows or asks for permissions.
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.on('will-redirect', (e) => e.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.session.setPermissionRequestHandler((_wc, _perm, done) => done(false));
+  win.webContents.session.setPermissionCheckHandler(() => false);
   win.loadFile(path.join(__dirname, 'index.html'));
   win.once('ready-to-show', keepOnScreen);
 
@@ -376,7 +387,6 @@ function updateTrayMenu(waiting = visibleAgents().filter((a) => a.state !== 'wor
     trayAlert = waiting > 0;
     tray.setImage(trayIcon(trayAlert));
   }
-  const intervals = [30, 60, 120, 300, 600];
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: win?.isVisible() ? 'Ocultar overlay' : 'Mostrar overlay', click: toggleVisible },
@@ -386,7 +396,7 @@ function updateTrayMenu(waiting = visibleAgents().filter((a) => a.state !== 'wor
       { label: 'Pausar atualização', type: 'checkbox', checked: settings.paused, click: (i) => setPaused(i.checked) },
       {
         label: 'Intervalo de atualização',
-        submenu: intervals.map((s) => ({
+        submenu: INTERVALS.map((s) => ({
           label: s < 60 ? `${s} segundos` : `${s / 60} minuto${s > 60 ? 's' : ''}`,
           type: 'radio',
           checked: settings.intervalSec === s,
@@ -440,15 +450,26 @@ function updateTrayMenu(waiting = visibleAgents().filter((a) => a.state !== 'wor
   );
 }
 
-ipcMain.on('refresh', () => fetchUsage({ force: true }));
-ipcMain.on('set-paused', (_e, v) => setPaused(!!v));
-ipcMain.on('set-compact', (_e, v) => setCompact(!!v));
-ipcMain.on('set-interval', (_e, v) => setIntervalSec(Number(v) || 60));
-ipcMain.on('set-theme', (_e, id) => setTheme(String(id)));
-ipcMain.on('dismiss-agent',(_e, id) => dismissAgent(String(id)));
-ipcMain.on('hide', () => toggleVisible());
-ipcMain.on('quit', () => app.quit());
-ipcMain.on('content-height', (_e, h) => {
+// Only messages from our own overlay page are accepted.
+function onUi(channel, handler) {
+  ipcMain.on(channel, (e, ...args) => {
+    if (!win || win.isDestroyed() || e.sender !== win.webContents) return;
+    if (!e.senderFrame || !e.senderFrame.url.startsWith('file://')) return;
+    handler(...args);
+  });
+}
+
+const INTERVALS = [30, 60, 120, 300, 600];
+onUi('refresh', () => fetchUsage({ force: true }));
+onUi('set-paused', (v) => setPaused(!!v));
+onUi('set-compact', (v) => setCompact(!!v));
+onUi('set-interval', (v) => INTERVALS.includes(Number(v)) && setIntervalSec(Number(v)));
+onUi('set-theme', (id) => setTheme(String(id)));
+onUi('dismiss-agent', (id) => dismissAgent(String(id)));
+onUi('hide', () => toggleVisible());
+onUi('quit', () => app.quit());
+onUi('content-height', (h) => {
+  if (!Number.isFinite(h)) return;
   const height = Math.max(120, Math.min(Math.ceil(h), 900));
   if (settings.compact || height === settings.fullHeight) return;
   settings.fullHeight = height;

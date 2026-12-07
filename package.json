@@ -1,7 +1,7 @@
 {
   "name": "claude-usage-overlay",
   "productName": "Claude Usage Overlay",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Overlay always-on-top com os dados do /usage do Claude",
   "author": "Arlan VOID",
   "main": "src/main.js",
@@ -55,7 +55,7 @@
     }
   },
   "devDependencies": {
-    "electron": "^33.2.1",
-    "electron-builder": "^25.1.8"
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
   }
 }
