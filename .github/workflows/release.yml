@@ -24,7 +24,22 @@ jobs:
       # --ignore-scripts would skip Electron's binary download, so install scripts stay on;
       # the lockfile pins every dependency's exact version and hash.
       - run: npm ci
-      - run: npx electron-builder --win --publish always
+      - run: npx electron-builder --win --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      # Upload with the GitHub CLI: electron-builder's own publisher once reported success
+      # while only the .blockmap reached the release. `gh` fails the job if any upload fails.
+      - name: Publish release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          files="dist/Claude-Usage-Overlay-Setup.exe dist/Claude-Usage-Overlay-Setup.exe.blockmap dist/latest.yml"
+          ls -la $files
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $files --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$GITHUB_REF_NAME" $files --title "$GITHUB_REF_NAME" --generate-notes --repo "$GITHUB_REPOSITORY"
+          fi
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
